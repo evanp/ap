@@ -113,6 +113,12 @@ def make_parser():
         "--cc", type=str, action='append', help="Additional CC recipients"
     )
     note_parser.add_argument('--in-reply-to', type=str, help="Object to reply to")
+    note_parser.add_argument(
+        "--attachment",
+        type=str,
+        action="append",
+        help="ID of an object to attach (can be specified multiple times)",
+    )    
 
     coll_parser = subsubparsers.add_parser("collection", help="Create a collection")
     coll_parser.add_argument("name", nargs="+", help="Name of the collection")

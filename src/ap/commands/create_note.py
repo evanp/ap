@@ -13,6 +13,7 @@ class CreateNoteCommand(Command):
         self.to = args.to
         self.cc = args.cc
         self.in_reply_to = args.in_reply_to
+        self.attachment = getattr(args, "attachment", None)
 
     def run(self):
         html, tags = self.transform_microsyntax(self.source)
@@ -24,6 +25,21 @@ class CreateNoteCommand(Command):
         }
         if self.in_reply_to:
             obj["inReplyTo"] = self.in_reply_to
+        if self.attachment:
+            attachments = []
+            for att_id in self.attachment:
+                try:
+                    att_obj = self.get_object(att_id)
+                    if isinstance(att_obj, dict):
+                        attachments.append(
+                            {k: v for k, v in att_obj.items() if k != "@context"}
+                        )
+                    else:
+                        attachments.append(att_id)
+                except Exception as e:
+                    logging.warning("Could not reference attachment %s: %s", att_id, e)
+                    attachments.append(att_id)
+            obj["attachment"] = attachments
 
         act = {
             "to": [],
