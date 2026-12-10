@@ -21,6 +21,9 @@ BASE_HEADERS = {
 }
 TAG_NAMESPACE = "https://tags.pub/"
 
+CLIENT_ID = "https://evanp.github.io/ap/client.jsonld"
+CIMD_ID = "https://evanp.github.io/ap/cimd.json"
+
 class Command:
     def __init__(self, args, env):
         self.args = args
