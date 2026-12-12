@@ -61,6 +61,14 @@ LINK_CONTENT = f"Hello, https://example.com"
 LINK_LINK = f"<a href=\"https://example.com\">https://example.com</a>"
 MARKUP_CONTENT = f"This > that & that < this"
 MARKUP_HTML = f"This &gt; that &amp; that &lt; this"
+APOSTROPHE_CONTENT = "nobody cc'd"
+APOSTROPHE_HTML = "nobody cc&apos;d"
+APOSTROPHE_HASHTAG_CONTENT = "it's a #test"
+APOSTROPHE_HASHTAG_HTML = "it&apos;s a "
+APOSTROPHE_HASHTAG_LINK = '<a href="https://tags.pub/test">#test</a>'
+MID_WORD_HASHTAG_CONTENT = "see page#section"
+QUOTES_CONTENT = 'say "hi"'
+QUOTES_HTML = "say &quot;hi&quot;"
 
 TOKEN_FILE_DATA = json.dumps({"actor_id": ACTOR_ID, "access_token": "12345678"})
 
@@ -233,6 +241,84 @@ class TestCreateNoteCommand(unittest.TestCase):
         object = activity["object"]
         self.assertIn(MARKUP_CONTENT, object["source"]["content"])
         self.assertIn(MARKUP_HTML, object["content"])
+
+    @patch("builtins.open", new_callable=mock_open, read_data=TOKEN_FILE_DATA)
+    @patch("requests_oauthlib.OAuth2Session.post", side_effect=mock_oauth_post)
+    @patch("requests_oauthlib.OAuth2Session.get", side_effect=mock_oauth_get)
+    def test_create_note_apostrophe(self, mock_oauth_get, mock_oauth_post, mock_file):
+        run_command(["create", "note", '--public', APOSTROPHE_CONTENT],
+                    {'LANG': 'en_CA.UTF-8', 'HOME': '/home/notauser'})
+
+        # Assertions
+        self.assertGreaterEqual(mock_oauth_get.call_count, 1)
+        self.assertGreaterEqual(mock_oauth_post.call_count, 1)
+        activity = json.loads(sys.stdout.getvalue())
+        self.assertIsNotNone(activity["object"])
+        object = activity["object"]
+        self.assertIn(APOSTROPHE_CONTENT, object["source"]["content"])
+        self.assertIn(APOSTROPHE_HTML, object["content"])
+        self.assertNotIn("tags.pub", object["content"])
+        self.assertEqual(len(object["tag"]), 0)
+
+    @patch("builtins.open", new_callable=mock_open, read_data=TOKEN_FILE_DATA)
+    @patch("requests_oauthlib.OAuth2Session.post", side_effect=mock_oauth_post)
+    @patch("requests_oauthlib.OAuth2Session.get", side_effect=mock_oauth_get)
+    def test_create_note_apostrophe_with_hashtag(
+        self, mock_oauth_get, mock_oauth_post, mock_file
+    ):
+        run_command(["create", "note", '--public', APOSTROPHE_HASHTAG_CONTENT],
+                    {'LANG': 'en_CA.UTF-8', 'HOME': '/home/notauser'})
+
+        # Assertions
+        self.assertGreaterEqual(mock_oauth_get.call_count, 1)
+        self.assertGreaterEqual(mock_oauth_post.call_count, 1)
+        activity = json.loads(sys.stdout.getvalue())
+        self.assertIsNotNone(activity["object"])
+        object = activity["object"]
+        self.assertIn(APOSTROPHE_HASHTAG_CONTENT, object["source"]["content"])
+        self.assertIn(APOSTROPHE_HASHTAG_HTML, object["content"])
+        self.assertIn(APOSTROPHE_HASHTAG_LINK, object["content"])
+        self.assertEqual(len(object["tag"]), 1)
+        self.assertEqual(object['tag'][0]['type'], 'Hashtag')
+        self.assertEqual(object["tag"][0]["href"], "https://tags.pub/test")
+        self.assertEqual(object["tag"][0]["name"], "#test")
+
+    @patch("builtins.open", new_callable=mock_open, read_data=TOKEN_FILE_DATA)
+    @patch("requests_oauthlib.OAuth2Session.post", side_effect=mock_oauth_post)
+    @patch("requests_oauthlib.OAuth2Session.get", side_effect=mock_oauth_get)
+    def test_create_note_mid_word_hashtag(
+        self, mock_oauth_get, mock_oauth_post, mock_file
+    ):
+        run_command(["create", "note", '--public', MID_WORD_HASHTAG_CONTENT],
+                    {'LANG': 'en_CA.UTF-8', 'HOME': '/home/notauser'})
+
+        # Assertions
+        self.assertGreaterEqual(mock_oauth_get.call_count, 1)
+        self.assertGreaterEqual(mock_oauth_post.call_count, 1)
+        activity = json.loads(sys.stdout.getvalue())
+        self.assertIsNotNone(activity["object"])
+        object = activity["object"]
+        self.assertIn(MID_WORD_HASHTAG_CONTENT, object["source"]["content"])
+        self.assertIn(MID_WORD_HASHTAG_CONTENT, object["content"])
+        self.assertNotIn("tags.pub", object["content"])
+        self.assertEqual(len(object["tag"]), 0)
+
+    @patch("builtins.open", new_callable=mock_open, read_data=TOKEN_FILE_DATA)
+    @patch("requests_oauthlib.OAuth2Session.post", side_effect=mock_oauth_post)
+    @patch("requests_oauthlib.OAuth2Session.get", side_effect=mock_oauth_get)
+    def test_create_note_quotes(self, mock_oauth_get, mock_oauth_post, mock_file):
+        run_command(["create", "note", '--public', QUOTES_CONTENT],
+                    {'LANG': 'en_CA.UTF-8', 'HOME': '/home/notauser'})
+
+        # Assertions
+        self.assertGreaterEqual(mock_oauth_get.call_count, 1)
+        self.assertGreaterEqual(mock_oauth_post.call_count, 1)
+        activity = json.loads(sys.stdout.getvalue())
+        self.assertIsNotNone(activity["object"])
+        object = activity["object"]
+        self.assertIn(QUOTES_CONTENT, object["source"]["content"])
+        self.assertIn(QUOTES_HTML, object["content"])
+        self.assertEqual(len(object["tag"]), 0)
 
 
 if __name__ == "__main__":
