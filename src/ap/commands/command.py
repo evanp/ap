@@ -282,7 +282,9 @@ class Command:
         return itertools.islice(self.items(coll), offset, offset + limit)
 
     def transform_microsyntax(self, source: str) -> tuple[str, list[dict[str, str]]]:
-        html = escape(source)
+        # Use the named entity &apos; instead of numeric &#x27;, so the
+        # hashtag pattern below can't match inside an entity.
+        html = escape(source).replace("&#x27;", "&apos;")
         tag = []
         html, tag = self._replace_urls(html, tag)
         html, tag = self._replace_hashtags(html, tag)
@@ -306,7 +308,9 @@ class Command:
     def _replace_hashtags(
         self, html: str, tag: list[dict[str, str]]
     ) -> tuple[str, list[dict[str, str]]]:
-        pattern = r"#(\w+)"
+        # Don't match the # in a numeric character reference (&#x27;)
+        # or in the middle of a word (page#section).
+        pattern = r"(?<![\w&])#(\w+)"
         segments = self._segment(html)
 
         def repl(m):
